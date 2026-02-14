@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para mi mejor amiga Sharon 💗 </title>
+    <style>
+        /* --- ESTILO GENERAL --- */
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #000; /* Fondo negro puro */
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            touch-action: none; /* Evita zoom y scroll en móviles para mejor interacción */
+        }
+
+        /* Clases para el manejo de pantallas */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 0; pointer-events: none; z-index: 10;
+        }
+        .screen.active { opacity: 1; pointer-events: auto; z-index: 20; }
+
+        /* --- PANTALLA 1: BLOQUEO --- */
+        #lock-screen { background: #0a0a0a; }
+        #lock-content { text-align: center; color: rgba(255, 255, 255, 0.9); z-index: 25;}
+        #lock-content h2 { font-weight: 300; letter-spacing: 3px; margin-bottom: 35px; text-transform: uppercase; font-size: 1.5rem;}
+        
+        input[type="password"] {
+            padding: 15px 25px; font-size: 1.3rem; border: 2px solid rgba(255, 20, 147, 0.4);
+            border-radius: 30px; background: rgba(255, 255, 255, 0.05); color: white;
+            outline: none; text-align: center; letter-spacing: 5px; transition: all 0.3s; width: 220px; box-shadow: 0 0 15px rgba(255,20,147,0.1);
+        }
+        input[type="password"]:focus { border-color: rgba(255, 20, 147, 1); box-shadow: 0 0 25px rgba(255,20,147,0.3); }
+        
+        button {
+            margin-top: 25px; padding: 12px 40px; font-size: 1.1rem; border: none;
+            border-radius: 30px; background: linear-gradient(45deg, #ff1493, #ff69b4); color: white;
+            cursor: pointer; transition: all 0.3s; font-weight: 600; letter-spacing: 1px;
+            box-shadow: 0 5px 15px rgba(255, 20, 147, 0.4);
+        }
+        button:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 25px rgba(255, 20, 147, 0.6); }
+        
+        #error-message { color: #ff4d4d; margin-top: 20px; height: 20px; opacity: 0; transition: opacity 0.3s; font-weight: 500;}
+
+        /* --- PANTALLA 2: MENSAJE EMOTIVO --- */
+        #message-screen { background: #000; }
+        #message-container {
+            max-width: 700px; padding: 40px; text-align: center; color: #fff;
+            opacity: 0; transform: translateY(30px); transition: all 1.5s ease-out; transition-delay: 0.5s;
+        }
+        #message-screen.active #message-container { opacity: 1; transform: translateY(0); }
+        
+        #message-intro { font-size: 1.2rem; color: rgba(255,105,180, 0.8); margin-bottom: 20px; letter-spacing: 2px; text-transform: uppercase;}
+        
+        #message-text {
+            font-size: 1.6rem; line-height: 1.8; font-weight: 300; font-style: italic; color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        .highlight { color: #ff69b4; font-weight: 400; text-shadow: 0 0 15px rgba(255, 105, 180, 0.5); }
+
+        /* --- PANTALLA 3: CORAZÓN FINAL --- */
+        #main-content { /* El fondo lo pone el canvas */ }
+        canvas { display: block; position: absolute; top:0; left:0; z-index: 1; mix-blend-mode: screen;}
+        
+        #ui-layer {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; pointer-events: none; z-index: 10; width: 100%;
+        }
+        
+        h1#main-title {
+            color: rgba(255, 255, 255, 1); font-weight: 300; letter-spacing: 2px;
+            font-size: 3rem; 
+            text-shadow: 0 0 25px rgba(255, 20, 147, 0.9); opacity: 0; margin-bottom: 10px;
+        }
+        p#sub-title {
+            color: rgba(255, 105, 180, 0.9); font-size: 2.5rem; 
+            letter-spacing: 8px; font-weight: 600; text-transform: uppercase;
+            margin-top: 0; opacity: 0; text-shadow: 0 0 15px rgba(255, 105, 180, 0.6);
+        }
+        
+        .fade-in-text { animation: fadeIn 3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen" class="screen active">
+        <canvas id="lock-canvas" style="position: absolute; top:0; left:0; z-index: 0; opacity: 0.3;"></canvas>
+        <div id="lock-content">
+            <h2>Acceso Confidencial</h2>
+            <input type="password" id="code-input" placeholder="CÓDIGO" autocomplete="off">
+            <br>
+            <button id="unlock-btn">Desbloquear</button>
+            <div id="error-message">Código incorrecto</div>
+        </div>
+    </div>
+
+    <div id="message-screen" class="screen">
+        <div id="message-container">
+            <p id="message-intro">Un mensaje para mi mejor amiga...</p>
+            <p id="message-text">
+                "Aquel día que nos conocimos no fue solo una fecha. Es el recordatorio de que existe un vínculo irrompible entre nosotros. Quiero que sepas que en tus cimas más altas y en tus valles más oscuros, mi lealtad es tu refugio seguro. <br><br>
+                <span class="highlight"> " Siempre estaré contigo, en las buenas y en las malas." </span>
+            </p>
+        </div>
+    </div>
+
+    <div id="main-content" class="screen">
+        <div id="ui-layer">
+            <h1 id="main-title">Feliz Día de la Amistad</h1>
+            <p id="sub-title">SHARON</p>
+        </div>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN
+        const SECRET_CODE = "141024";
+        const MESSAGE_READING_TIME = 9000;
+
+        // Referencias DOM
+        const lockScreen = document.getElementById('lock-screen');
+        const messageScreen = document.getElementById('message-screen');
+        const mainContent = document.getElementById('main-content');
+        const codeInput = document.getElementById('code-input');
+        const unlockBtn = document.getElementById('unlock-btn');
+        const errorMessage = document.getElementById('error-message');
+        const mainTitle = document.getElementById('main-title');
+        const subTitle = document.getElementById('sub-title');
+
+        // --- SECUENCIA ---
+        function showFinalSequence() {
+            messageScreen.classList.remove('active');
+            setTimeout(() => {
+                mainContent.classList.add('active');
+                mainTitle.classList.add('fade-in-text');
+                mainTitle.style.animationDelay = '0.5s';
+                subTitle.classList.add('fade-in-text');
+                subTitle.style.animationDelay = '1.5s';
+                initMainCanvas();
+            }, 1200);
+        }
+
+        function showEmotionalMessage() {
+            lockScreen.classList.remove('active');
+            setTimeout(() => {
+                messageScreen.classList.add('active');
+                setTimeout(showFinalSequence, MESSAGE_READING_TIME);
+            }, 1200);
+        }
+
+        function attemptUnlock() {
+            if (codeInput.value === SECRET_CODE) {
+                errorMessage.style.opacity = '0';
+                unlockBtn.style.background = "#2ecc71";
+                unlockBtn.innerText = "¡Acceso Concedido!";
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                showEmotionalMessage();
+            } else {
+                errorMessage.style.opacity = '1';
+                lockScreen.style.backgroundColor = "#1a0000";
+                setTimeout(() => { lockScreen.style.backgroundColor = "#0a0a0a"; }, 300);
+                codeInput.value = '';
+                codeInput.focus();
+                if (navigator.vibrate) navigator.vibrate(300);
+            }
+        }
+        unlockBtn.addEventListener('click', attemptUnlock);
+        codeInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') attemptUnlock(); });
+
+
+        // ==========================================
+        // SISTEMA DE PARTÍCULAS INTERACTIVO
+        // ==========================================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const lockCanvas = document.getElementById('lock-canvas');
+        const lockCtx = lockCanvas.getContext('2d');
+
+        let width, height;
+        let heartParticles = [];
+        let backgroundParticles = [];
+        // NUEVO: Array para las partículas de explosión
+        let burstParticles = [];
+        let animationId;
+
+        const HEART_PARTICLE_COUNT = 400;
+        const BG_PARTICLE_COUNT = 150; 
+        const HEART_COLOR = "255, 20, 147";
+
+        // --- NUEVA CLASE: Partícula de Explosión ---
+        class BurstParticle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                // Colores festivos aleatorios (rosa, dorado, blanco)
+                const colors = ['#ff1493', '#ffd700', '#ffffff', '#ff69b4'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.size = Math.random() * 4 + 2;
+                // Física de explosión
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 8 + 3;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.friction = 0.92; // Se frenan con el tiempo
+                this.gravity = 0.1;   // Caen un poquito
+                this.alpha = 1;       // Opacidad inicial
+            }
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.015; // Desvanecimiento
+            }
+            draw(context) {
+                context.save();
+                context.globalAlpha = this.alpha;
+                context.beginPath();
+                context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                context.fillStyle = this.color;
+                context.shadowBlur = 10;
+                context.shadowColor = this.color;
+                context.fill();
+                context.restore();
+            }
+        }
+
+        // CLASES ORIGINALES (Corazón y Fondo)
+        class HeartParticle {
+            constructor() { this.reset(true); }
+            reset(initial = false) {
+                this.x = width / 2; this.y = height / 2;
+                let t = Math.random() * Math.PI * 2;
+                let scale = Math.min(width, height) / 30; 
+                this.tx = (16 * Math.pow(Math.sin(t), 3)) * scale + width / 2;
+                this.ty = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale + height / 2;
+                this.size = Math.random() * 2.5 + 1;
+                this.speed = Math.random() * 0.09 + 0.02;
+                this.alpha = Math.random() * 0.5 + 0.5;
+                if(initial) { this.x = this.tx + (Math.random()-0.5)*width; this.y = this.ty + (Math.random()-0.5)*height; }
+            }
+            update() {
+                this.x += (this.tx - this.x) * this.speed;
+                this.y += (this.ty - this.y) * this.speed;
+                if (Math.abs(this.tx - this.x) < 2) { this.x += (Math.random() - 0.5) * 4; this.y += (Math.random() - 0.5) * 4; }
+            }
+            draw(context) {
+                context.beginPath(); context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                context.fillStyle = `rgba(${HEART_COLOR}, ${this.alpha})`;
+                context.shadowBlur = 10; context.shadowColor = `rgba(${HEART_COLOR}, 0.5)`;
+                context.fill(); context.shadowBlur = 0;
+            }
+        }
+
+        class BackgroundParticle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width; this.y = Math.random() * height;
+                this.size = Math.random() * 1.5 + 0.5; this.speedY = Math.random() * 0.5 + 0.1; this.alpha = Math.random() * 0.3 + 0.1;
+            }
+            update() { this.y -= this.speedY; if (this.y < 0) this.reset(); }
+            draw(context) {
+                context.beginPath(); context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                context.fillStyle = `rgba(255, 192, 203, ${this.alpha})`; context.fill();
+            }
+        }
+
+        // --- MANEJO DE INTERACCIÓN (TOQUE/CLIC) ---
+        function createBurst(e) {
+            // Solo si la pantalla principal está activa
+            if(!mainContent.classList.contains('active')) return;
+            
+            // Obtener coordenadas del toque o clic
+            let clientX, clientY;
+            if(e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            // Crear 30 partículas de explosión en ese punto
+            for(let i = 0; i < 30; i++) {
+                burstParticles.push(new BurstParticle(clientX, clientY));
+            }
+
+             // Opcional: Vibración corta al tocar
+             if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        // Escuchar eventos de ratón y táctiles en el canvas principal
+        canvas.addEventListener('click', createBurst);
+        canvas.addEventListener('touchstart', createBurst, {passive: true});
+
+        // --- LOOP PRINCIPAL ---
+        function initMainCanvas() {
+            resize();
+            heartParticles = []; backgroundParticles = []; burstParticles = [];
+            for (let i = 0; i < HEART_PARTICLE_COUNT; i++) heartParticles.push(new HeartParticle());
+            for (let i = 0; i < BG_PARTICLE_COUNT; i++) backgroundParticles.push(new BackgroundParticle());
+            if (!animationId) animate();
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.08)'; 
+            ctx.fillRect(0, 0, width, height);
+            
+            // Dibujar capas originales
+            backgroundParticles.forEach(p => { p.update(); p.draw(ctx); });
+            heartParticles.forEach(p => { p.update(); p.draw(ctx); });
+
+            // NUEVO: Dibujar y actualizar partículas de explosión
+            burstParticles.forEach((p, index) => {
+                p.update();
+                p.draw(ctx);
+                // Eliminar partículas viejas
+                if(p.alpha <= 0) {
+                    burstParticles.splice(index, 1);
+                }
+            });
+
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // Loop secundario para el bloqueo
+        let lockParticles = [];
+        function initLockCanvas() {
+            resize();
+            lockCanvas.width = width; lockCanvas.height = height;
+            lockParticles = [];
+            for(let i=0; i<50; i++) lockParticles.push(new BackgroundParticle());
+            animateLockScreen();
+        }
+        function animateLockScreen() {
+            if(!lockScreen.classList.contains('active')) return;
+            lockCtx.clearRect(0,0,width,height);
+            lockParticles.forEach(p => { p.update(); p.draw(lockCtx); });
+            requestAnimationFrame(animateLockScreen);
+        }
+
+        function resize() {
+            width = window.innerWidth; height = window.innerHeight;
+            canvas.width = width; canvas.height = height;
+            if(lockCanvas) { lockCanvas.width = width; lockCanvas.height = height; }
+            if(mainContent.classList.contains('active')) heartParticles.forEach(p => p.reset());
+        }
+
+        window.addEventListener('resize', resize);
+        initLockCanvas(); 
+    </script>
+</body>
+</html>
